@@ -9,6 +9,17 @@ from elsewhere.sandbox import Sandbox
 from .support import ProjectTest
 
 
+def is_running(process: int) -> bool:
+    try:
+        os.kill(process, 0)
+        state = Path(f"/proc/{process}/stat").read_text().split()[2]
+    except ProcessLookupError:
+        return False
+    except FileNotFoundError:
+        return True  # a Mac has no /proc
+    return state != "Z"  # a zombie is gone, only nobody has asked for its exit status yet
+
+
 class CommandTest(ProjectTest):
     def test_one_quoted_line_goes_to_the_shell(self):
         command = Command.parse(["make && ./check"])
@@ -31,10 +42,9 @@ class CommandTest(ProjectTest):
 
 
 class RunnerTest(ProjectTest):
-    def run_command(self, line: str, timeout: float = 30, times: int = 1) -> Outcome:
-        self.runner = Runner(Command.parse([line]), self.temp, lambda _: None)
-        boxes = [Sandbox(dict(self.env), self.project) for _ in range(times)]
-        return self.runner.run(boxes, timeout)
+    def run_command(self, line: str, timeout: float = 30) -> Outcome:
+        runner = Runner(Command.parse([line]), self.temp, lambda _: None)
+        return runner.run([Sandbox(dict(self.env), self.project)], timeout)
 
     def test_reports_how_it_went(self):
         outcome = self.run_command("echo out; echo err >&2; exit 3")
@@ -65,13 +75,8 @@ class RunnerTest(ProjectTest):
         self.assertTrue(outcome.ok)
         orphan = int(outcome.text())
         for _ in range(100):
-            try:
-                os.kill(orphan, 0)
-            except ProcessLookupError:
+            if not is_running(orphan):
                 return
-            state = Path(f"/proc/{orphan}/stat")
-            if state.exists() and state.read_text().split()[2] == "Z":
-                return  # gone, only nobody has asked for its exit status yet
             time.sleep(0.05)
         os.kill(orphan, signal.SIGKILL)
         self.fail("a background process outlived the command")
@@ -81,9 +86,10 @@ class RunnerTest(ProjectTest):
         self.assertNotIn("got", outcome.text())
 
     def test_one_failure_among_many_is_a_failure(self):
-        outcome = self.run_command("mkdir only-once && sleep 0.2", times=3)
-        self.assertEqual(outcome.code, 1)
-        self.assertEqual(self.runner.runs, 3)
+        runner = Runner(Command.parse(['test "$COPY" != 1']), self.temp, lambda _: None)
+        boxes = [Sandbox({**self.env, "COPY": str(copy)}, self.project) for copy in range(3)]
+        self.assertEqual(runner.run(boxes, 30).code, 1)
+        self.assertEqual(runner.runs, 3)
 
     def test_explains_what_cannot_be_started(self):
         runner = Runner(Command(("no-such-program",)), self.temp, lambda _: None)

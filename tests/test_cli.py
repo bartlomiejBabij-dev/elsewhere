@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -54,6 +55,7 @@ class OptionsTest(ProjectTest):
         rest = ["clone", "shell", "airplane", "kiribati"]
         self.assertEqual(chosen("--quick", "--skip", "ci, laptop"), rest)
 
+    @unittest.skipUnless(shutil.which("make"), "needs make")
     def test_guesses_the_command(self):
         self.write({"Makefile": "test:\n\t@echo tested\n"})
         result = self.elsewhere("--only", "ci")
@@ -156,6 +158,8 @@ class InterruptionTest(ProjectTest):
             env=self.env,
             stdout=subprocess.PIPE,
             text=True,
+            # Shells make background jobs deaf to Ctrl-C, and the tests may run in one.
+            preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
         )
         self.addCleanup(process.stdout.close)
         deadline = time.monotonic() + 10

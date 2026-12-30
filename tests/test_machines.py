@@ -424,17 +424,25 @@ class HardwareTest(MachineTest):
         verdict = self.on("busy", PYTHON, check)
         self.assertBreaks(verdict, "is a race: it fails when the CPU is busy")
 
-    def test_two_at_once(self):
-        lock = f"'{self.temp}/lock'"
-        self.write({"check.sh": f"mkdir {lock} && sleep 0.3 && rmdir {lock}"})
+    def lock(self) -> str:
+        # Not `mkdir`: in Ubuntu 26.04, two of them now and then both succeed.
+        check = self.script(
+            """
+            import os, sys, time
+            os.mkdir(sys.argv[1])
+            time.sleep(0.5)
+            os.rmdir(sys.argv[1])
+            """
+        )
         self.commit()
-        verdict = self.on("twins", "sh", "check.sh")
+        return check
+
+    def test_two_at_once(self):
+        verdict = self.on("twins", PYTHON, self.lock(), str(self.temp / "lock"))
         self.assertBreaks(verdict, "cannot run twice at the same time")
 
     def test_two_at_once_in_checkouts_of_their_own(self):
-        self.write({"check.sh": "mkdir lock && sleep 0.3 && rmdir lock"})
-        self.commit()
-        self.assertWorks(self.on("twins", "sh", "check.sh"))
+        self.assertWorks(self.on("twins", PYTHON, self.lock(), "lock"))
 
 
 @unittest.skipUnless(shutil.which("faketime"), "needs faketime")
