@@ -183,7 +183,9 @@ class SeatbeltWithInternet(SeatbeltAirgap):
     """Takes nothing away. What fails in here is not looking for the internet."""
 
     def attach(self, box: Sandbox) -> None:
-        box.wrapper[:0] = ["sandbox-exec", "-p", "(version 1)(allow default)"]
+        # Unless it forbids something, macOS does not count it as a sandbox.
+        profile = '(version 1)(allow default)(deny network-outbound (literal "/nowhere"))'
+        box.wrapper[:0] = ["sandbox-exec", "-p", profile]
 
 
 class ProxyAirgap:

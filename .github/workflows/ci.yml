@@ -47,7 +47,7 @@ jobs:
           sudo apt-get install -qy faketime
       - run: python -m unittest
       - name: Once more with the Python that comes with macOS
-        if: runner.os == 'macOS'
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
         run: |
           /usr/bin/python3 --version
           /usr/bin/python3 -m unittest

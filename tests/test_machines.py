@@ -250,7 +250,7 @@ class AirplaneModeTest(MachineTest):
     def test_a_command_with_a_sandbox_of_its_own(self):
         profile = "(version 1)(allow default)"
         verdict = self.on("airplane", "sandbox-exec", "-p", profile, "true")
-        self.assertEqual(verdict["result"], "skip")
+        self.assertEqual(verdict["result"], "skip", verdict)
         self.assertIn("any macOS sandbox", verdict["note"])
 
     def test_services_on_localhost_stay_reachable(self):
