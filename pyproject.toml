@@ -74,6 +74,7 @@ ignore = [
 "tests/*" = ["B023", "RUF012"]
 
 [tool.mypy]
+platform = "linux" # to say the same on every system
 files = ["src", "scripts"]
 python_version = "3.10"
 strict = true

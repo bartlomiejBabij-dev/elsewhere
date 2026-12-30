@@ -179,6 +179,13 @@ class SeatbeltAirgap:
         pass
 
 
+class SeatbeltWithInternet(SeatbeltAirgap):
+    """Takes nothing away. What fails in here is not looking for the internet."""
+
+    def attach(self, box: Sandbox) -> None:
+        box.wrapper[:0] = ["sandbox-exec", "-p", "(version 1)(allow default)"]
+
+
 class ProxyAirgap:
     note = "only blocks programs that honour HTTP_PROXY"
 

@@ -205,11 +205,11 @@ writes down who the command wanted to talk to.
   library is missing.
 - **Some need help from your system.** Airplane mode uses Linux user namespaces or the macOS sandbox.
   Ubuntu 24.04 and newer restrict the former; there it falls back to a proxy that refuses everything,
-  and says so. `future` needs [libfaketime](https://github.com/wolfcw/libfaketime), which does not
-  fool Go programs. `disk` only affects Node and Python, `windows` only Python, and `vps` only exists
-  on Linux.
-- **macOS needs testers.** `elsewhere` was written and tested on Linux, and version 0.1.0 has not been
-  tried on a real Mac by hand. If something looks wrong on yours, please
+  and says so. `vps` and `future` only exist on Linux, and `future` needs
+  [libfaketime](https://github.com/wolfcw/libfaketime), which does not fool Go programs. `disk` only
+  affects Node and Python, `windows` only Python.
+- **macOS needs testers.** Every change is tested on macOS, but only by a robot: nobody has used
+  version 0.1.0 on a Mac by hand yet. If something looks wrong on yours, please
   [say so](https://github.com/bartlomiejBabij-dev/elsewhere/issues).
 
 ## Similar tools

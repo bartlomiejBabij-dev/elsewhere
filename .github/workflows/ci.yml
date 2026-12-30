@@ -24,16 +24,16 @@ jobs:
   test:
     name: ${{ matrix.os }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
-    # Nobody has run this on a Mac yet. Remove the next line once that job is green.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
         include:
+          - os: ubuntu-24.04 # the last one for which GitHub has Python 3.9
+            python: "3.9"
           - os: macos-latest
-            python: "3.13"
+            python: "3.15"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -46,6 +46,11 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -qy faketime
       - run: python -m unittest
+      - name: Once more with the Python that comes with macOS
+        if: runner.os == 'macOS'
+        run: |
+          /usr/bin/python3 --version
+          /usr/bin/python3 -m unittest
 
   elsewhere:
     name: It works on my machine. Does it work elsewhere?

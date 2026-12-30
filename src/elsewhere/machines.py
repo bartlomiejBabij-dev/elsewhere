@@ -14,12 +14,13 @@ import resource
 import shlex
 import shutil
 import subprocess
+import sys
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Callable, Collection, Dict, Iterator, List, Mapping, Optional, Sequence
+from typing import Callable, Collection, Dict, Iterator, List, Mapping, Optional, Sequence, Type
 
 from . import detect, home, network, shims
 from .evidence import mentioned
@@ -329,6 +330,7 @@ class AirplaneMode(Machine):
 
     def __init__(self) -> None:
         self.hosts: List[str] = []
+        self._airgap: Optional[Type[network.Airgap]] = None
 
     def differences(self, ctx: Context) -> List[Difference]:
         return [
@@ -345,7 +347,7 @@ class AirplaneMode(Machine):
         if not active:
             yield [box]
             return
-        airgap = network.best_airgap()(ctx.env)
+        airgap = (self._airgap or network.best_airgap())(ctx.env)
         if airgap.note:
             self.blurb = f"no internet ({airgap.note})"
         airgap.attach(box)
@@ -353,10 +355,20 @@ class AirplaneMode(Machine):
             yield [box]
         finally:
             airgap.close()
-            self.hosts = airgap.hosts
+            self.hosts = airgap.hosts or self.hosts
 
     def study(self, failure: Outcome) -> None:
         self.hosts = self.hosts or network.hosts_in(failure.text())
+
+    def pinpoint(self, fails: Callable[[], bool]) -> Optional[str]:
+        # macOS allows no sandbox inside a sandbox, but `swift test` and Chrome bring their own.
+        if network.best_airgap() is not network.SeatbeltAirgap:
+            return None
+        self._airgap = network.SeatbeltWithInternet
+        try:
+            return "fails in any macOS sandbox, even with the internet" if fails() else None
+        finally:
+            self._airgap = None
 
     def why(self, cause: Sequence[Difference]) -> str:
         shown = self.hosts[:3] + ([f"{len(self.hosts) - 3} more"] if len(self.hosts) > 3 else [])
@@ -708,16 +720,20 @@ class NextYear(Machine):
     id = "future"
     name = "next year"
     blurb = "400 days from now"
-    catches = "hard-coded dates and certificates that expire (needs libfaketime)"
+    catches = "hard-coded dates and certificates that expire (needs Linux and libfaketime)"
 
     def __init__(self) -> None:
         self._still_works = 0
         self._days = 400
 
     def unavailable(self, ctx: Context) -> Optional[str]:
+        if sys.platform == "darwin":
+            # It hides faketime from its own programs and from everything those start, and
+            # hardly any command does without them: `npm` is a script for /usr/bin/env.
+            return "needs Linux, macOS keeps faketime away from most commands"
         if shutil.which("faketime", path=ctx.env.get("PATH")):
             return None
-        return "needs `faketime`: apt install faketime, or brew install libfaketime"
+        return "needs `faketime`: apt install faketime, or libfaketime on other systems"
 
     def differences(self, ctx: Context) -> List[Difference]:
         return [

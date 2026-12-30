@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from elsewhere.network import NamespaceAirgap
+from elsewhere.network import NamespaceAirgap, SeatbeltAirgap
 
 from .support import ProjectTest
 
@@ -228,6 +228,30 @@ class AirplaneModeTest(MachineTest):
         verdict = self.on("airplane", PYTHON, check)
         self.assertWorks(verdict)
         self.assertEqual(verdict["note"], "works, but looks for api.example.com")
+
+    @unittest.skipUnless(SeatbeltAirgap.works(), "needs the macOS sandbox")
+    def test_another_machine_from_a_mac(self):
+        # Nobody has this address. It takes forever to connect to it, unless that is forbidden.
+        check = self.script(
+            """
+            import socket
+            try:
+                socket.create_connection(("192.0.2.1", 9), 0.2)
+            except PermissionError:
+                raise SystemExit("Could not resolve host: api.example.com")
+            except OSError:
+                pass
+            """
+        )
+        verdict = self.on("airplane", PYTHON, check)
+        self.assertBreaks(verdict, "needs the internet: api.example.com")
+
+    @unittest.skipUnless(SeatbeltAirgap.works(), "needs the macOS sandbox")
+    def test_a_command_with_a_sandbox_of_its_own(self):
+        profile = "(version 1)(allow default)"
+        verdict = self.on("airplane", "sandbox-exec", "-p", profile, "true")
+        self.assertEqual(verdict["result"], "skip")
+        self.assertIn("any macOS sandbox", verdict["note"])
 
     def test_services_on_localhost_stay_reachable(self):
         class Handler(BaseHTTPRequestHandler):
@@ -445,7 +469,9 @@ class HardwareTest(MachineTest):
         self.assertWorks(self.on("twins", PYTHON, self.lock(), "lock"))
 
 
-@unittest.skipUnless(shutil.which("faketime"), "needs faketime")
+@unittest.skipUnless(
+    sys.platform == "linux" and shutil.which("faketime"), "needs faketime, on Linux"
+)
 @unittest.skipIf("FAKETIME" in os.environ, "cannot look a year ahead from next year")
 class NextYearTest(MachineTest):
     def test_next_year(self):

@@ -10,4 +10,4 @@ The first release.
 - Finds the one file, variable or setting that makes the difference by bisection
 - `--shell` to look around on a machine, `--json` for scripts, `--demo` to see it work
 - One file, no dependencies
-- Written for Linux and macOS, but so far only tested on Linux
+- Runs on Linux and macOS, with Python 3.9 or newer
