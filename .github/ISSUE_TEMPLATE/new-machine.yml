@@ -1,0 +1,22 @@
+name: New machine
+description: Suggest another machine that is not yours
+labels: [new machine]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: What happened to you?
+      description: The "but it works on my machine" moment this machine would have prevented.
+    validations:
+      required: true
+  - type: input
+    id: difference
+    attributes:
+      label: How does this machine differ from yours?
+      placeholder: "Example: umask 077, so nobody else can read the files it creates"
+    validations:
+      required: true
+  - type: textarea
+    id: simulate
+    attributes:
+      label: How could it be simulated without root or a virtual machine?

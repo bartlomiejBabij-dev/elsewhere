@@ -1,0 +1,32 @@
+name: Wrong answer
+description: elsewhere blamed the wrong thing, or nothing at all
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A wrong answer is the worst thing this tool can do, so thank you for reporting it.
+        Reports contain names of files and variables, and a line of what your command printed.
+        Please have a look at them before you paste them here.
+  - type: textarea
+    id: report
+    attributes:
+      label: What elsewhere says
+      description: The output of `elsewhere --only <machine> <your command>`
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: truth
+    attributes:
+      label: What it should have said
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: Your system
+      description: The output of `elsewhere --version; python3 --version; uname -a`
+      render: text
+    validations:
+      required: true

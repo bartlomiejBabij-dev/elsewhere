@@ -1,0 +1,79 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "elsewhere"
+dynamic = ["version"]
+description = "It works on my machine. Does it work elsewhere? Runs any command on simulated machines that are not yours and tells you what only yours has."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "bartlomiejBabij-dev" }]
+requires-python = ">=3.9"
+dependencies = []
+keywords = [
+  "works-on-my-machine",
+  "testing",
+  "flaky-tests",
+  "reproducibility",
+  "portability",
+  "ci",
+  "debugging",
+  "developer-tools",
+  "cli",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development :: Debuggers",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Testing",
+]
+
+[project.scripts]
+elsewhere = "elsewhere.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/bartlomiejBabij-dev/elsewhere"
+Issues = "https://github.com/bartlomiejBabij-dev/elsewhere/issues"
+Changelog = "https://github.com/bartlomiejBabij-dev/elsewhere/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/elsewhere/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/elsewhere"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/scripts", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["B", "C4", "E", "F", "I", "PIE", "RET", "RUF", "SIM", "UP", "W"]
+ignore = [
+  "RUF001", # evidence.py looks for the signs that test runners print
+  "SIM105", # try, except, pass: often comes with a comment that says why
+  "SIM905", # home.py is easier to read as a block of words
+  "UP006", # typing.List and friends: Python 3.9 evaluates some of them at run time
+  "UP007",
+  "UP035",
+  "UP036", # __main__.py tells people with an old Python what to do
+  "UP045",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B023", "RUF012"]
+
+[tool.mypy]
+files = ["src", "scripts"]
+python_version = "3.10"
+strict = true

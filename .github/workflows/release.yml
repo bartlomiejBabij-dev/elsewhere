@@ -1,0 +1,62 @@
+name: Release
+
+# Runs for every version tag, no matter if it was pushed with git or created
+# together with a release on GitHub.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the version in the code
+        run: |
+          version=$(PYTHONPATH=src python3 -c "import elsewhere; print(elsewhere.__version__)")
+          test "v$version" = "$GITHUB_REF_NAME"
+      - run: python3 -m unittest
+      - run: python3 scripts/build_pyz.py
+      - run: pipx run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  github:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Attach the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+
+  pypi:
+    # To switch this on, add a trusted publisher for this workflow on pypi.org and
+    # set the repository variable PUBLISH_TO_PYPI to true.
+    if: vars.PUBLISH_TO_PYPI == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - run: rm dist/elsewhere.pyz # PyPI only takes wheels and source archives
+      - uses: pypa/gh-action-pypi-publish@release/v1
