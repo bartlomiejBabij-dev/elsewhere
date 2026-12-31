@@ -133,6 +133,10 @@ class HonestyTest(ProjectTest):
 
     @unittest.skipIf(sys.version_info >= (3, 15), "Windows is no different by now")
     def test_the_demo_finds_what_is_wrong_with_it(self):
+        # The demo runs `python3`, which need not be the version that runs this test.
+        self.write({"bin/python3": f'#!/bin/sh\nexec "{sys.executable}" "$@"\n'}, self.folder)
+        (self.folder / "bin/python3").chmod(0o755)
+        self.env["PATH"] = f"{self.folder}/bin:{self.env['PATH']}"
         machines = "clone,shell,windows,kiribati,twins,ci,samoa,docker"
         report = self.report("--demo", "--only", machines)
         failed = (item for item in report["machines"] if item["result"] == "fail")
